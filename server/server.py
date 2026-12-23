@@ -119,15 +119,17 @@ def api_download(app_id: str):
 def api_icon_rgb(app_id: str):
     """Serve pre-decoded 128x48 RGB24 (18,432 bytes) so the Wii never needs PNG decoding."""
     from PIL import Image
-    import io, zipfile
     safe_id = app_id.lower().strip()
+    # Prefer icon2.png (custom store card icon) over icon.png
+    icon2_override = updater.CACHE_DIR / f"{safe_id}_icon2.png"
     icon_cache = updater.CACHE_DIR / f"{safe_id}.png"
-    if not icon_cache.exists():
-        # Reuse /api/icon caching logic
+    chosen = icon2_override if icon2_override.exists() else icon_cache
+    if not chosen.exists():
         api_icon(safe_id)
-    if not icon_cache.exists():
+        chosen = icon2_override if icon2_override.exists() else icon_cache
+    if not chosen.exists():
         return jsonify({"error": "Icon not found"}), 404
-    img = Image.open(icon_cache).convert("RGBA").resize((128, 48), Image.BILINEAR)
+    img = Image.open(chosen).convert("RGBA").resize((128, 48), Image.BILINEAR)
     bg = Image.new("RGBA", (128, 48), (15, 23, 42, 255))
     bg.alpha_composite(img)
     rgb = bg.convert("RGB").tobytes()
@@ -138,6 +140,9 @@ def api_icon_rgb(app_id: str):
 def api_icon(app_id: str):
     import zipfile
     safe_id = app_id.lower().strip()
+    icon2_override = updater.CACHE_DIR / f"{safe_id}_icon2.png"
+    if icon2_override.exists():
+        return send_file(icon2_override, mimetype="image/png")
     icon_cache = updater.CACHE_DIR / f"{safe_id}.png"
     if icon_cache.exists():
         return send_file(icon_cache, mimetype="image/png")
@@ -157,12 +162,21 @@ def api_icon(app_id: str):
     if zip_cache.exists():
         try:
             with zipfile.ZipFile(zip_cache, "r") as zf:
+                found_data = None
+                found_is_icon2 = False
                 for name in zf.namelist():
-                    if name.replace("\\", "/").lower().endswith("icon.png"):
-                        data = zf.read(name)
-                        updater.CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                        icon_cache.write_bytes(data)
-                        return Response(data, mimetype="image/png")
+                    low = name.replace("\\", "/").lower()
+                    if low.endswith("icon2.png"):
+                        found_data = zf.read(name)
+                        found_is_icon2 = True
+                        break
+                    if low.endswith("icon.png") and found_data is None:
+                        found_data = zf.read(name)
+                if found_data is not None:
+                    updater.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                    target = icon2_override if found_is_icon2 else icon_cache
+                    target.write_bytes(found_data)
+                    return Response(found_data, mimetype="image/png")
         except Exception:
             pass
     return jsonify({"error": "Icon not found"}), 404

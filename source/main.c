@@ -656,7 +656,8 @@ static void fetch_icon(StoreApp *a) {
     char path[96];
     snprintf(path, sizeof(path), "/api/icon-rgb/%.48s", a->id);
     size_t len = 0;
-    uint8_t *rgb = http_get(path, ICON_RGB_BYTES + 16, &len, NULL);
+    /* Reserve extra room for HTTP response headers so body isn't truncated */
+    uint8_t *rgb = http_get(path, ICON_RGB_BYTES + 4096, &len, NULL);
     if (rgb && len == ICON_RGB_BYTES) {
         memcpy(a->icon_rgb, rgb, ICON_RGB_BYTES);
         a->has_icon = true;
