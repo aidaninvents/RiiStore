@@ -46,9 +46,27 @@ def load_apps() -> list[dict]:
     return apps
 
 
+def git_sync_if_clean():
+    """Safely fast-forward local repo every cycle so merged/reverted PRs sync automatically."""
+    import subprocess
+    try:
+        st = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=10
+        )
+        if st.returncode == 0 and not st.stdout.strip():
+            subprocess.run(
+                ["git", "pull", "--ff-only", "origin", "main"],
+                cwd=str(ROOT), capture_output=True, text=True, timeout=20
+            )
+    except Exception:
+        pass
+
+
 def bot_loop():
     while True:
         try:
+            git_sync_if_clean()
             code = updater.run_once(download=True, update_auto=True, save_cache=True, write_catalog=True)
             bot_state["last_status"] = "ok" if code == 0 else "errors"
         except Exception as exc:

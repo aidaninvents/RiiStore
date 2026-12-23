@@ -10,8 +10,20 @@
   "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.2.0/WiiBrowser27.zip",
   "sha256": "9afade18b6ab5b7cf13a20b582db5997917a1c5bc864f542b1c1a77a0ed0f935",
   "desc": "Proxy-rendered modern web browser for Nintendo Wii powered by Playwright and headless Chromium, with IR pointer and USB keyboard support.",
-  "platforms": ["wii", "vwii"],
-  "peripherals": ["Wii Remote", "GameCube Controller", "USB Keyboard", "SDHC"],
-  "flags": ["ai_assisted"],
-  "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design."
+  "platforms": [
+    "wii",
+    "vwii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "GameCube Controller",
+    "USB Keyboard",
+    "SDHC"
+  ],
+  "flags": [
+    "ai_assisted"
+  ],
+  "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design.",
+  "size_bytes": 292861,
+  "last_checked": "2026-12-23T19:21:11Z"
 }
