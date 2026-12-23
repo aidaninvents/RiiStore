@@ -509,6 +509,20 @@ static void load_server_cfg(void) {
     }
 }
 
+static int open_tcp_socket(void) {
+    int sock = -1;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        sock = net_socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+        if (sock >= 0) return sock;
+        if (attempt == 0) {
+            /* -6 (-ENXIO) happens if IOS net stack needs re-init or brief cooldown */
+            if_config(NULL, NULL, NULL, true, 10);
+        }
+        usleep(150000);
+    }
+    return sock;
+}
+
 static uint8_t *http_get(const char *path, size_t max_bytes, size_t *out_len, const char *prog_title) {
     if (out_len) *out_len = 0;
 
@@ -529,7 +543,7 @@ static uint8_t *http_get(const char *path, size_t max_bytes, size_t *out_len, co
         memcpy(&addr.sin_addr, he->h_addr_list[0], (size_t)he->h_length);
     }
 
-    int sock = net_socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    int sock = open_tcp_socket();
     if (sock < 0) {
         snprintf(status_msg, sizeof(status_msg), "Socket error %d", sock);
         return NULL;
@@ -773,6 +787,7 @@ static void fetch_catalog(void) {
         snprintf(status_msg, sizeof(status_msg), "Loading icon %d/%d...", i + 1, app_count);
         render_main();
         fetch_icon(&apps[i]);
+        usleep(40000);
     }
 
     scan_installed();
@@ -934,7 +949,7 @@ static bool http_download_to_file(const char *path, const char *dest_path, const
         memcpy(&addr.sin_addr, he->h_addr_list[0], (size_t)he->h_length);
     }
 
-    int sock = net_socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    int sock = open_tcp_socket();
     if (sock < 0) {
         snprintf(status_msg, sizeof(status_msg), "Socket error %d", sock);
         return false;
