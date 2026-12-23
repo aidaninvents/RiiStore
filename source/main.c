@@ -557,11 +557,29 @@ static uint8_t *http_get(const char *path, size_t max_bytes, size_t *out_len, co
 
     size_t total = 0;
     size_t expected = 0;
+    bool sized_once = false;
     int last_pct = -1;
 
     for (;;) {
+        if (!sized_once && total > 64) {
+            buf[total] = '\0';
+            char *hdr = strstr((char *)buf, "\r\n\r\n");
+            if (hdr) {
+                char *cl = strstr((char *)buf, "Content-Length: ");
+                if (!cl) cl = strstr((char *)buf, "content-length: ");
+                if (cl) {
+                    expected = (size_t)atol(cl + 16);
+                    size_t need = (size_t)(hdr + 4 - (char *)buf) + expected + 16;
+                    if (need > cap && need <= max_bytes) {
+                        uint8_t *nb = (uint8_t *)realloc(buf, need);
+                        if (nb) { buf = nb; cap = need - 1; }
+                    }
+                }
+                sized_once = true;
+            }
+        }
         if (total + 16384 > cap) {
-            size_t new_cap = cap * 2;
+            size_t new_cap = cap + (256 * 1024);
             if (new_cap > max_bytes) new_cap = max_bytes;
             if (new_cap <= total) break;
             uint8_t *nb = (uint8_t *)realloc(buf, new_cap + 1);
@@ -574,12 +592,6 @@ static uint8_t *http_get(const char *path, size_t max_bytes, size_t *out_len, co
         total += (size_t)n;
 
         if (prog_title) {
-            if (expected == 0 && total > 64) {
-                buf[total] = '\0';
-                char *cl = strstr((char *)buf, "Content-Length: ");
-                if (!cl) cl = strstr((char *)buf, "content-length: ");
-                if (cl) expected = (size_t)atol(cl + 16);
-            }
             int pct = expected ? (int)((total * 75) / expected) : 40;
             if (pct > 75) pct = 75;
             if (pct / 4 != last_pct / 4) {
@@ -685,10 +697,9 @@ static void scan_installed(void) {
     for (int i = 0; i < app_count; i++) {
         char check[160];
         snprintf(check, sizeof(check), "%s/apps/%.48s/boot.dol", install_root, apps[i].id);
-        FILE *f = fopen(check, "rb");
-        if (f) {
+        struct stat st;
+        if (stat(check, &st) == 0 && st.st_size > 1024) {
             apps[i].installed = true;
-            fclose(f);
             read_meta_version(apps[i].id, apps[i].installed_ver, sizeof(apps[i].installed_ver));
             const char *iv = strip_v(apps[i].installed_ver);
             const char *lv = strip_v(apps[i].version);
@@ -818,7 +829,10 @@ static void launch_app(const StoreApp *a) {
     fseek(f, 0, SEEK_SET);
     if (sz <= (long)sizeof(dolheader)) {
         fclose(f);
-        render_progress("Launch Failed", "Invalid boot.dol", 0);
+        remove(dol_path);
+        scan_installed();
+        rebuild_filter();
+        render_progress("Launch Failed", "Corrupt boot.dol removed - press [A] & reinstall", 0);
         wait_ab();
         return;
     }
@@ -870,6 +884,36 @@ static void launch_app(const StoreApp *a) {
     _CPU_ISR_Restore(level);
 }
 
+typedef struct {
+    FILE *fp;
+    size_t written_total;
+    size_t total_uncomp;
+    int last_pct;
+    const char *title;
+    bool write_error;
+} ExtractCtx;
+
+static size_t zip_write_cb(void *pOpaque, mz_uint64 file_ofs, const void *pBuf, size_t n) {
+    (void)file_ofs;
+    ExtractCtx *ctx = (ExtractCtx *)pOpaque;
+    if (!ctx->fp || ctx->write_error) return 0;
+    size_t w = fwrite(pBuf, 1, n, ctx->fp);
+    if (w != n) {
+        ctx->write_error = true;
+        return 0;
+    }
+    ctx->written_total += w;
+    int pct = ctx->total_uncomp ? (78 + (int)((ctx->written_total * 21) / ctx->total_uncomp)) : 95;
+    if (pct > 99) pct = 99;
+    if (pct != ctx->last_pct) {
+        char det[96];
+        snprintf(det, sizeof(det), "Writing %u/%u KB...", (unsigned)(ctx->written_total / 1024), (unsigned)(ctx->total_uncomp / 1024));
+        render_progress(ctx->title, det, pct);
+        ctx->last_pct = pct;
+    }
+    return w;
+}
+
 static void install_app(const StoreApp *a) {
     char title[96];
     snprintf(title, sizeof(title), "Installing %s", a->name);
@@ -907,9 +951,15 @@ static void install_app(const StoreApp *a) {
         }
     }
 
-    size_t written_total = 0;
+    ExtractCtx ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.total_uncomp = total_uncomp;
+    ctx.last_pct = 78;
+    ctx.title = title;
+
     int files_written = 0;
-    int last_pct = 78;
+    int files_failed = 0;
+    char err_detail[96] = "";
 
     for (mz_uint i = 0; i < num; i++) {
         mz_zip_archive_file_stat st;
@@ -920,34 +970,27 @@ static void install_app(const StoreApp *a) {
         snprintf(out_path, sizeof(out_path), "%s/%.290s", install_root, st.m_filename);
         ensure_dirs(out_path);
 
-        size_t flen = 0;
-        uint8_t *fbuf = (uint8_t *)mz_zip_reader_extract_to_heap(&za, i, &flen, 0);
-        if (!fbuf) continue;
-
         FILE *fp = fopen(out_path, "wb");
-        if (fp) {
-            /* Write in 64 KB chunks with live UI updates so large boot.dol never looks frozen */
-            size_t off = 0;
-            while (off < flen) {
-                size_t chunk = flen - off;
-                if (chunk > EXTRACT_CHUNK) chunk = EXTRACT_CHUNK;
-                fwrite(fbuf + off, 1, chunk, fp);
-                off += chunk;
-                written_total += chunk;
-
-                int pct = total_uncomp ? (78 + (int)((written_total * 21) / total_uncomp)) : 95;
-                if (pct > 99) pct = 99;
-                if (pct != last_pct) {
-                    char det[96];
-                    snprintf(det, sizeof(det), "Writing %u/%u KB...", (unsigned)(written_total / 1024), (unsigned)(total_uncomp / 1024));
-                    render_progress(title, det, pct);
-                    last_pct = pct;
-                }
-            }
-            fclose(fp);
-            files_written++;
+        if (!fp) {
+            files_failed++;
+            snprintf(err_detail, sizeof(err_detail), "Cannot create %.50s", st.m_filename);
+            continue;
         }
-        mz_free(fbuf);
+
+        ctx.fp = fp;
+        ctx.write_error = false;
+        /* Stream directly from zip to disk (uses tiny buffer instead of 12.5MB heap alloc) */
+        mz_bool ok = mz_zip_reader_extract_to_callback(&za, i, zip_write_cb, &ctx, 0);
+        fclose(fp);
+        ctx.fp = NULL;
+
+        if (!ok || ctx.write_error) {
+            remove(out_path);
+            files_failed++;
+            snprintf(err_detail, sizeof(err_detail), "Failed: %.60s", st.m_filename);
+            break;
+        }
+        files_written++;
     }
 
     mz_zip_reader_end(&za);
@@ -955,9 +998,14 @@ static void install_app(const StoreApp *a) {
 
     scan_installed();
     rebuild_filter();
-    char done_msg[96];
-    snprintf(done_msg, sizeof(done_msg), "Installed %d files to %s/  Press [A]", files_written, install_root);
-    render_progress("Done!", done_msg, 100);
+
+    if (files_failed > 0 || files_written == 0) {
+        render_progress("Install Failed", err_detail[0] ? err_detail : "No files extracted", 0);
+    } else {
+        char done_msg[96];
+        snprintf(done_msg, sizeof(done_msg), "Installed %d files to %s/  Press [A]", files_written, install_root);
+        render_progress("Done!", done_msg, 100);
+    }
     wait_ab();
 }
 
