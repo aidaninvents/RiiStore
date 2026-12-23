@@ -17,7 +17,7 @@ INCLUDES	:=
 
 CFLAGS		:=	-g -O2 -Wall $(MACHDEP) $(INCLUDE) -DMINIZ_NO_ARCHIVE_WRITING_APIS
 CXXFLAGS	:=	$(CFLAGS)
-LDFLAGS		:=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map -Wl,--section-start,.init=0x81230000
+LDFLAGS		:=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
 LIBS		:=	-lwiiuse -lbte -lfat -logc -lm
 LIBDIRS		:=	$(PORTLIBS)
