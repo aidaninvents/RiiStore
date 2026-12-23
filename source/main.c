@@ -36,6 +36,7 @@
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
+#include "wii_cursor.h"
 
 extern const u8 font_ttf[];
 extern const u8 font_ttf_end[];
@@ -244,9 +245,24 @@ static void draw_ttf_wrap2(int x, int y, float px_h, const char *s, int max_w, u
 }
 
 static void draw_cursor(int x, int y) {
-    fill_rect(x - 2, y - 2, 14, 14, 0, 0, 0);
-    fill_rect(x, y, 10, 10, 255, 255, 255);
-    fill_rect(x + 2, y + 2, 6, 6, 56, 189, 248);
+    /* Draw real Wii pointer hand (alpha-blended, hotspot near top-left fingertip) */
+    int ox = x - 18;
+    int oy = y - 10;
+    for (int row = 0; row < WII_CURSOR_H; row++) {
+        int py = oy + row;
+        if (py < 0 || py >= SCREEN_H) continue;
+        for (int col = 0; col < WII_CURSOR_W; col++) {
+            int px = ox + col;
+            if (px < 0 || px >= SCREEN_W) continue;
+            const uint8_t *s = WII_CURSOR_RGBA + (row * WII_CURSOR_W + col) * 4;
+            uint8_t a = s[3];
+            if (a == 0) continue;
+            uint8_t *d = canvas + (py * SCREEN_W + px) * 3;
+            d[0] = (uint8_t)((s[0] * a + d[0] * (255 - a)) / 255);
+            d[1] = (uint8_t)((s[1] * a + d[1] * (255 - a)) / 255);
+            d[2] = (uint8_t)((s[2] * a + d[2] * (255 - a)) / 255);
+        }
+    }
 }
 
 static void flush_canvas(void) {
@@ -446,6 +462,7 @@ static void init_video(void) {
     VIDEO_Init();
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
+    WPAD_SetVRes(WPAD_CHAN_0, SCREEN_W, SCREEN_H);
     PAD_Init();
 
     rmode = VIDEO_GetPreferredMode(NULL);
