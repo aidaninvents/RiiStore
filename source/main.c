@@ -914,6 +914,129 @@ static size_t zip_write_cb(void *pOpaque, mz_uint64 file_ofs, const void *pBuf, 
     return w;
 }
 
+/* Stream HTTP GET body directly to SD/USB so any size zip (20MB, 50MB+) works with minimal RAM */
+static bool http_download_to_file(const char *path, const char *dest_path, const char *prog_title) {
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)server_port);
+
+    uint32_t ip = inet_addr(server_host);
+    if (ip != INADDR_NONE) {
+        addr.sin_addr.s_addr = ip;
+    } else {
+        struct hostent *he = net_gethostbyname(server_host);
+        if (!he || !he->h_addr_list || !he->h_addr_list[0]) {
+            snprintf(status_msg, sizeof(status_msg), "DNS failed: %.80s", server_host);
+            return false;
+        }
+        memcpy(&addr.sin_addr, he->h_addr_list[0], (size_t)he->h_length);
+    }
+
+    int sock = net_socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    if (sock < 0) {
+        snprintf(status_msg, sizeof(status_msg), "Socket error %d", sock);
+        return false;
+    }
+
+    if (net_connect(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        net_close(sock);
+        strcpy(status_msg, "Connect failed");
+        return false;
+    }
+
+    char req[512];
+    int rlen = snprintf(req, sizeof(req),
+                        "GET %s HTTP/1.0\r\nHost: %s:%d\r\nConnection: close\r\n\r\n",
+                        path, server_host, server_port);
+    net_write(sock, req, rlen);
+
+    FILE *fp = fopen(dest_path, "wb");
+    if (!fp) {
+        net_close(sock);
+        strcpy(status_msg, "Cannot write temp zip");
+        return false;
+    }
+
+    static uint8_t io_buf[32 * 1024];
+    char hdr[2048];
+    size_t hdr_len = 0;
+    bool hdr_done = false;
+    size_t expected = 0;
+    size_t total = 0;
+    int last_pct = -1;
+    bool ok = true;
+
+    for (;;) {
+        int n = net_read(sock, io_buf, sizeof(io_buf));
+        if (n <= 0) break;
+
+        if (!hdr_done) {
+            size_t copy = (size_t)n;
+            if (hdr_len + copy >= sizeof(hdr)) copy = sizeof(hdr) - 1 - hdr_len;
+            memcpy(hdr + hdr_len, io_buf, copy);
+            hdr_len += copy;
+            hdr[hdr_len] = '\0';
+
+            char *end = strstr(hdr, "\r\n\r\n");
+            if (end) {
+                if (strncmp(hdr, "HTTP/1.1 200", 12) != 0 && strncmp(hdr, "HTTP/1.0 200", 12) != 0) {
+                    snprintf(status_msg, sizeof(status_msg), "HTTP error on %.60s", path);
+                    ok = false;
+                    break;
+                }
+                char *cl = strstr(hdr, "Content-Length: ");
+                if (!cl) cl = strstr(hdr, "content-length: ");
+                if (cl) expected = (size_t)atol(cl + 16);
+
+                size_t used_from_chunk = (size_t)(end + 4 - hdr) - (hdr_len - copy);
+                if (used_from_chunk < (size_t)n) {
+                    size_t body_n = (size_t)n - used_from_chunk;
+                    if (fwrite(io_buf + used_from_chunk, 1, body_n, fp) != body_n) {
+                        strcpy(status_msg, "SD/USB write error");
+                        ok = false;
+                        break;
+                    }
+                    total += body_n;
+                }
+                hdr_done = true;
+            }
+        } else {
+            if (fwrite(io_buf, 1, (size_t)n, fp) != (size_t)n) {
+                strcpy(status_msg, "SD/USB write error");
+                ok = false;
+                break;
+            }
+            total += (size_t)n;
+        }
+
+        if (prog_title && hdr_done) {
+            int pct = expected ? (int)((total * 75) / expected) : 40;
+            if (pct > 75) pct = 75;
+            if (pct / 3 != last_pct / 3) {
+                char det[96];
+                if (expected) {
+                    snprintf(det, sizeof(det), "Downloading %u/%u KB...", (unsigned)(total / 1024), (unsigned)(expected / 1024));
+                } else {
+                    snprintf(det, sizeof(det), "Downloading %u KB...", (unsigned)(total / 1024));
+                }
+                render_progress(prog_title, det, pct);
+                last_pct = pct;
+            }
+        }
+    }
+
+    fclose(fp);
+    net_close(sock);
+
+    if (!ok || !hdr_done || total < 64) {
+        remove(dest_path);
+        if (ok && total < 64) strcpy(status_msg, "Empty download");
+        return false;
+    }
+    return true;
+}
+
 static void install_app(const StoreApp *a) {
     char title[96];
     snprintf(title, sizeof(title), "Installing %s", a->name);
@@ -922,10 +1045,11 @@ static void install_app(const StoreApp *a) {
     char path[96];
     snprintf(path, sizeof(path), "/api/download/%.48s", a->id);
 
-    size_t zlen = 0;
-    uint8_t *zbuf = http_get(path, MAX_ZIP_BUF, &zlen, title);
-    if (!zbuf || zlen < 64) {
-        free(zbuf);
+    char tmp_zip[96];
+    snprintf(tmp_zip, sizeof(tmp_zip), "%s/apps/_riistore_tmp.zip", install_root);
+    ensure_dirs(tmp_zip);
+
+    if (!http_download_to_file(path, tmp_zip, title)) {
         render_progress("Download Failed", status_msg, 0);
         wait_ab();
         return;
@@ -935,8 +1059,8 @@ static void install_app(const StoreApp *a) {
 
     mz_zip_archive za;
     memset(&za, 0, sizeof(za));
-    if (!mz_zip_reader_init_mem(&za, zbuf, zlen, 0)) {
-        free(zbuf);
+    if (!mz_zip_reader_init_file(&za, tmp_zip, 0)) {
+        remove(tmp_zip);
         render_progress("Extract Failed", "Invalid zip archive", 0);
         wait_ab();
         return;
@@ -979,7 +1103,7 @@ static void install_app(const StoreApp *a) {
 
         ctx.fp = fp;
         ctx.write_error = false;
-        /* Stream directly from zip to disk (uses tiny buffer instead of 12.5MB heap alloc) */
+        /* Stream directly from zip file on SD/USB to target file (tiny RAM footprint) */
         mz_bool ok = mz_zip_reader_extract_to_callback(&za, i, zip_write_cb, &ctx, 0);
         fclose(fp);
         ctx.fp = NULL;
@@ -994,7 +1118,7 @@ static void install_app(const StoreApp *a) {
     }
 
     mz_zip_reader_end(&za);
-    free(zbuf);
+    remove(tmp_zip);
 
     scan_installed();
     rebuild_filter();
