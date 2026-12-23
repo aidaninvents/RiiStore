@@ -1,0 +1,17 @@
+{
+  "id": "wiitube",
+  "name": "WiiTube",
+  "author": "aidaninvents",
+  "category": "media",
+  "version": "auto",
+  "resolved_version": "v1.0.6",
+  "link": "https://github.com/aidaninvents/WiiTube",
+  "file": "WiiTube.zip",
+  "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.0.6/WiiTube.zip",
+  "sha256": "00e232e416870265f5a8071158ed405b961fbe008e2895c085ae841b28d513e9",
+  "desc": "Modern dark YouTube player for Nintendo Wii with Shorts, channels, Watch Later, playlists, MP4 upload, and USB keyboard support.",
+  "platforms": ["wii", "vwii", "wii_mini"],
+  "peripherals": ["Wii Remote", "Classic Controller", "GameCube Controller", "USB Keyboard", "SDHC"],
+  "flags": ["ai_assisted"],
+  "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design."
+}

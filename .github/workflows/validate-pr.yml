@@ -1,0 +1,29 @@
+name: Validate RiiStore PR
+
+on:
+  pull_request:
+    paths:
+      - "apps/*.riimeta"
+      - "apps/*.wiimeta"
+
+jobs:
+  validate:
+    name: Download & Verify App Manifests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate .riimeta / .wiimeta and download zips
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python bot/updater.py --validate-only

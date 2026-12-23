@@ -1,0 +1,63 @@
+{
+  "store": "RiiStore",
+  "updated_at": "2026-12-23T17:41:27Z",
+  "count": 2,
+  "apps": [
+    {
+      "id": "wiibrowser27",
+      "name": "WiiBrowser27",
+      "author": "aidaninvents",
+      "category": "utilities",
+      "version": "auto",
+      "resolved_version": "v0.1.0",
+      "link": "https://github.com/aidaninvents/WiiBrowser27",
+      "file": "WiiBrowser27.zip",
+      "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.1.0/WiiBrowser27.zip",
+      "sha256": "15a69b78cbabc9545a01b1ca219b65fe875015fa0b85b29104273102bd5d3720",
+      "desc": "Proxy-rendered modern web browser for Nintendo Wii powered by Playwright and headless Chromium, with IR pointer and USB keyboard support.",
+      "platforms": [
+        "wii",
+        "vwii"
+      ],
+      "peripherals": [
+        "Wii Remote",
+        "GameCube Controller",
+        "USB Keyboard",
+        "SDHC"
+      ],
+      "flags": [
+        "ai_assisted"
+      ],
+      "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design."
+    },
+    {
+      "id": "wiitube",
+      "name": "WiiTube",
+      "author": "aidaninvents",
+      "category": "media",
+      "version": "auto",
+      "resolved_version": "v1.0.6",
+      "link": "https://github.com/aidaninvents/WiiTube",
+      "file": "WiiTube.zip",
+      "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.0.6/WiiTube.zip",
+      "sha256": "00e232e416870265f5a8071158ed405b961fbe008e2895c085ae841b28d513e9",
+      "desc": "Modern dark YouTube player for Nintendo Wii with Shorts, channels, Watch Later, playlists, MP4 upload, and USB keyboard support.",
+      "platforms": [
+        "wii",
+        "vwii",
+        "wii_mini"
+      ],
+      "peripherals": [
+        "Wii Remote",
+        "Classic Controller",
+        "GameCube Controller",
+        "USB Keyboard",
+        "SDHC"
+      ],
+      "flags": [
+        "ai_assisted"
+      ],
+      "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design."
+    }
+  ]
+}

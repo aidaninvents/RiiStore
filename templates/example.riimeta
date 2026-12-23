@@ -1,0 +1,14 @@
+{
+  "id": "your-app-id",
+  "name": "Your App Name",
+  "author": "your-github-username",
+  "category": "utilities",
+  "version": "auto",
+  "link": "https://github.com/owner/repo",
+  "file": "YourApp.zip",
+  "sha256": "",
+  "desc": "Short description of what your Wii homebrew app does.",
+  "platforms": ["wii"],
+  "peripherals": ["Wii Remote", "SDHC"],
+  "flags": []
+}

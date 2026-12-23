@@ -1,0 +1,45 @@
+name: RiiStore Auto-Update Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    # GitHub Actions minimum cron interval is 5 minutes.
+    # For 1-minute polling, run server/server.py (POLL_INTERVAL_SEC=60) locally or on Railway.
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    name: Check version=auto Apps
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run auto-update bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python bot/updater.py --update-auto
+
+      - name: Commit updated manifests and catalog.json
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "riistore-bot"
+            git config user.email "riistore-bot@users.noreply.github.com"
+            git add apps/ catalog.json
+            git commit -m "bot: update auto-versioned app manifests"
+            git push
+          else
+            echo "No updates found."
+          fi
