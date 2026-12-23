@@ -1,0 +1,14 @@
+{
+  "id": "WiiMCPlus-Channel-Installer",
+  "name": "WiiMC+ Channel Installer",
+  "author": "Passha64",
+  "category": "media",
+  "version": "1.1.0",
+  "link": "https://github.com/Passha64/WiiMCPlus",
+  "file": "WiiMCPlus-Channel-Installer-1.1.0.zip",
+  "sha256": "a6688ec5e2decad5d6193fe4c3c5eb6f43127cc48fc7870a1eac45ebd58d7b7d",
+  "desc": "Media player for the Nintendo Wii, based on WiiMC",
+  "platforms": ["wii"],
+  "peripherals": ["Wii Remote", "SDHC"],
+  "flags": []
+}
