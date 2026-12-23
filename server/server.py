@@ -104,8 +104,49 @@ def api_download(app_id: str):
         if str(a.get("id", "")).lower() == safe_id:
             dl = a.get("download_url") or a.get("link")
             if dl:
-                return redirect(dl, code=302)
+                # Download & cache on-demand so Wii clients always get HTTP 200 (no HTTPS 302 redirect)
+                try:
+                    _, _, errs = updater.download_and_verify(dl, safe_id, expected_sha="", save_cache=True)
+                    if not errs and cached.exists():
+                        return send_file(cached, as_attachment=True, download_name=f"{safe_id}.zip")
+                    return jsonify({"error": "; ".join(errs) or "Cache failed"}), 502
+                except Exception as exc:
+                    return jsonify({"error": f"Download failed: {exc}"}), 502
     return jsonify({"error": "App not found"}), 404
+
+
+@app.route("/api/icon/<app_id>")
+def api_icon(app_id: str):
+    import zipfile
+    safe_id = app_id.lower().strip()
+    icon_cache = updater.CACHE_DIR / f"{safe_id}.png"
+    if icon_cache.exists():
+        return send_file(icon_cache, mimetype="image/png")
+
+    zip_cache = updater.CACHE_DIR / f"{safe_id}.zip"
+    if not zip_cache.exists():
+        for a in load_apps():
+            if str(a.get("id", "")).lower() == safe_id:
+                dl = a.get("download_url") or a.get("link")
+                if dl:
+                    try:
+                        updater.download_and_verify(dl, safe_id, expected_sha="", save_cache=True)
+                    except Exception:
+                        pass
+                break
+
+    if zip_cache.exists():
+        try:
+            with zipfile.ZipFile(zip_cache, "r") as zf:
+                for name in zf.namelist():
+                    if name.replace("\\", "/").lower().endswith("icon.png"):
+                        data = zf.read(name)
+                        updater.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                        icon_cache.write_bytes(data)
+                        return Response(data, mimetype="image/png")
+        except Exception:
+            pass
+    return jsonify({"error": "Icon not found"}), 404
 
 
 @app.route("/api/check-installed")
