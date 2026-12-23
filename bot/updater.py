@@ -127,13 +127,21 @@ def verify_zip_bytes(raw: bytes, app_id: str) -> tuple[str, list[str]]:
     return sha, errors
 
 
+def normalize_sha256(val: str) -> str:
+    s = (val or "").strip().lower()
+    if s.startswith("sha256:"):
+        s = s.split("sha256:", 1)[1].strip()
+    return s
+
+
 def download_and_verify(url: str, app_id: str, expected_sha: str = "", save_cache: bool = False) -> tuple[str, int, list[str]]:
     resp = SESSION.get(url, timeout=60, stream=False)
     resp.raise_for_status()
     raw = resp.content
     sha, errors = verify_zip_bytes(raw, app_id)
-    if expected_sha and expected_sha.strip() and sha.lower() != expected_sha.strip().lower():
-        errors.append(f"{app_id}: SHA-256 mismatch (expected {expected_sha}, got {sha})")
+    exp = normalize_sha256(expected_sha)
+    if exp and sha.lower() != exp:
+        errors.append(f"{app_id}: SHA-256 mismatch (expected {exp}, got {sha})")
     if save_cache and not errors:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         (CACHE_DIR / f"{app_id}.zip").write_bytes(raw)

@@ -6,6 +6,10 @@ on:
       - "apps/*.riimeta"
       - "apps/*.wiimeta"
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   validate:
     name: Download & Verify App Manifests
@@ -24,6 +28,37 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Validate .riimeta / .wiimeta and download zips
+        id: validate
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python bot/updater.py --validate-only
+        run: |
+          set -o pipefail
+          python bot/updater.py --validate-only 2>&1 | tee /tmp/bot_output.txt
+
+      - name: Comment validation result on PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          OUTCOME: ${{ steps.validate.outcome }}
+        run: |
+          {
+            if [ "$OUTCOME" = "success" ]; then
+              echo "### RiiStore Bot: Validation Passed"
+            else
+              echo "### RiiStore Bot: Validation Failed"
+              echo ""
+              echo "Please fix the issues below and push an update:"
+            fi
+            echo ""
+            echo '```text'
+            tail -n 60 /tmp/bot_output.txt
+            echo '```'
+          } > /tmp/pr_comment.md
+          gh pr comment "$PR_NUMBER" -R "$REPO" --body-file /tmp/pr_comment.md || true
+
+      - name: Fail job if validation failed
+        if: steps.validate.outcome != 'success'
+        run: exit 1
