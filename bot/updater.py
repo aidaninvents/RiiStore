@@ -14,6 +14,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import zipfile
@@ -32,13 +33,30 @@ ALLOWED_EXTS = (".riimeta", ".wiimeta")
 VALID_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 GH_REPO_RE = re.compile(r"^https?://github\.com/([^/]+)/([^/#?]+?)(?:\.git)?/?$")
 
+def _get_github_token() -> str:
+    tok = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
+    if tok:
+        return tok
+    try:
+        res = subprocess.run(
+            ["gh", "auth", "token"],
+            capture_output=True, text=True, timeout=5
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip()
+    except Exception:
+        pass
+    return ""
+
+
 SESSION = requests.Session()
 SESSION.headers.update({
     "User-Agent": "RiiStore-Bot/1.0 (+https://github.com/aidaninvents/RiiStore)",
     "Accept": "application/vnd.github+json",
 })
-if os.environ.get("GITHUB_TOKEN"):
-    SESSION.headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+_gh_token = _get_github_token()
+if _gh_token:
+    SESSION.headers["Authorization"] = f"Bearer {_gh_token}"
 
 
 def now_iso() -> str:
@@ -76,6 +94,44 @@ def validate_schema(meta: dict, path: Path) -> list[str]:
     return errors
 
 
+def _resolve_github_latest_web(owner: str, repo: str, asset_name: str | None) -> tuple[str, str, str | None]:
+    """Fallback when api.github.com hits 403/429 rate limits (no API quota used)."""
+    latest_url = f"https://github.com/{owner}/{repo}/releases/latest"
+    r = requests.get(
+        latest_url,
+        headers={"User-Agent": "RiiStore-Bot/1.0"},
+        allow_redirects=False,
+        timeout=20,
+    )
+    loc = r.headers.get("Location", "")
+    m = re.search(r"/releases/tag/([^/?#]+)", loc)
+    if not m:
+        raise RuntimeError(f"Could not determine latest tag from {latest_url} (HTTP {r.status_code})")
+    tag = m.group(1)
+
+    expanded_url = f"https://github.com/{owner}/{repo}/releases/expanded_assets/{tag}"
+    er = requests.get(
+        expanded_url,
+        headers={"User-Agent": "RiiStore-Bot/1.0"},
+        timeout=20,
+    )
+    er.raise_for_status()
+    hrefs = re.findall(r'href="(/[^"]+/releases/download/[^"]+\.zip)"', er.text, flags=re.IGNORECASE)
+    if not hrefs:
+        raise RuntimeError(f"No .zip assets found on {expanded_url}")
+
+    chosen = None
+    if asset_name:
+        for h in hrefs:
+            if h.lower().endswith("/" + asset_name.lower()):
+                chosen = h
+                break
+    if chosen is None:
+        chosen = hrefs[0]
+
+    return tag, "https://github.com" + chosen, None
+
+
 def resolve_github_latest(repo_url: str, asset_name: str | None) -> tuple[str, str, str | None]:
     """Return (tag_name, download_url, api_sha256_or_none)."""
     m = GH_REPO_RE.match(repo_url.strip())
@@ -84,6 +140,8 @@ def resolve_github_latest(repo_url: str, asset_name: str | None) -> tuple[str, s
     owner, repo = m.group(1), m.group(2)
     api_url = f"https://api.github.com/repos/{owner}/{repo}/releases/latest"
     resp = SESSION.get(api_url, timeout=20)
+    if resp.status_code in (403, 429):
+        return _resolve_github_latest_web(owner, repo, asset_name)
     resp.raise_for_status()
     data = resp.json()
     tag = str(data.get("tag_name") or "").strip()
