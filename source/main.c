@@ -34,8 +34,8 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
-extern const u8  font_ttf[];
-extern const u32 font_ttf_size;
+extern const u8 font_ttf[];
+extern const u8 font_ttf_end[];
 
 #define SCREEN_W        640
 #define SCREEN_H        480
@@ -371,7 +371,7 @@ static void init_video(void) {
     VIDEO_Flush();
     VIDEO_WaitVSync();
 
-    if (font_ttf_size > 0 && stbtt_InitFont(&ttf, font_ttf, 0)) {
+    if ((size_t)(font_ttf_end - font_ttf) > 0 && stbtt_InitFont(&ttf, font_ttf, 0)) {
         font_ok = true;
     }
 }
