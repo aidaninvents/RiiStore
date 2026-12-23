@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>RiiStore</name>
+  <coder>aidaninvents</coder>
+  <version>1.0.0.0.0</version>
+  <release_date>20261223000000</release_date>
+  <short_description>Community Wii Homebrew Store</short_description>
+  <long_description>Download and install Wii homebrew apps directly from RiiStore (.riimeta / .wiimeta catalog) to SD or USB. Detects apps installed using other software.</long_description>
+  <ahb_access/>
+</app>

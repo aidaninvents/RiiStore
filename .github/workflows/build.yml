@@ -1,0 +1,47 @@
+name: Build RiiStore Wii Client
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build RiiStore DOL
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/extremscorner/libogc2:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch miniz (single-file zip extractor)
+        run: |
+          curl -fsSL https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip -o /tmp/miniz.zip
+          unzip -o /tmp/miniz.zip miniz.c miniz.h -d source/
+          ls -lh source/miniz.*
+
+      - name: Compile boot.dol
+        run: |
+          make -j1
+          ls -lh boot.dol
+
+      - name: Package RiiStore.zip
+        run: |
+          mkdir -p pkg/apps/riistore
+          cp boot.dol pkg/apps/riistore/boot.dol
+          cp hbc/icon.png pkg/apps/riistore/icon.png
+          cp hbc/meta.xml pkg/apps/riistore/meta.xml
+          cp server/server.cfg.example pkg/apps/riistore/server.cfg
+          cd pkg
+          zip -r9 ../RiiStore.zip apps/
+          cd ..
+          ls -lh RiiStore.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiiStore
+          path: RiiStore.zip
