@@ -115,6 +115,25 @@ def api_download(app_id: str):
     return jsonify({"error": "App not found"}), 404
 
 
+@app.route("/api/icon-rgb/<app_id>")
+def api_icon_rgb(app_id: str):
+    """Serve pre-decoded 128x48 RGB24 (18,432 bytes) so the Wii never needs PNG decoding."""
+    from PIL import Image
+    import io, zipfile
+    safe_id = app_id.lower().strip()
+    icon_cache = updater.CACHE_DIR / f"{safe_id}.png"
+    if not icon_cache.exists():
+        # Reuse /api/icon caching logic
+        api_icon(safe_id)
+    if not icon_cache.exists():
+        return jsonify({"error": "Icon not found"}), 404
+    img = Image.open(icon_cache).convert("RGBA").resize((128, 48), Image.BILINEAR)
+    bg = Image.new("RGBA", (128, 48), (15, 23, 42, 255))
+    bg.alpha_composite(img)
+    rgb = bg.convert("RGB").tobytes()
+    return Response(rgb, mimetype="application/octet-stream", headers={"Content-Length": str(len(rgb))})
+
+
 @app.route("/api/icon/<app_id>")
 def api_icon(app_id: str):
     import zipfile

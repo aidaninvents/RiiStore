@@ -17,12 +17,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch miniz and stb_image.h
+      - name: Fetch miniz and stb_truetype.h
         run: |
           curl -fsSL https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip -o /tmp/miniz.zip
           unzip -o /tmp/miniz.zip miniz.c miniz.h -d source/
-          curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o source/stb_image.h
-          ls -lh source/miniz.* source/stb_image.h
+          curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_truetype.h -o source/stb_truetype.h
+          ls -lh source/miniz.* source/stb_truetype.h data/font.ttf
 
       - name: Compile boot.dol
         run: |
