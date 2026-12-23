@@ -4,11 +4,11 @@
   "author": "aidaninvents",
   "category": "utilities",
   "version": "auto",
-  "resolved_version": "v0.2.2",
+  "resolved_version": "v0.2.3",
   "link": "https://github.com/aidaninvents/WiiBrowser27",
   "file": "WiiBrowser27.zip",
-  "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.2.2/WiiBrowser27.zip",
-  "sha256": "72893970b448c1d71f28e0eb0e139282efe0190d78202f31eec127d39f64ebca",
+  "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.2.3/WiiBrowser27.zip",
+  "sha256": "c353125a833bc862f5861a58c441b6e887dcda0bcc59f17ff9b8a5a78396e3a8",
   "desc": "Proxy-rendered modern web browser for Nintendo Wii powered by Playwright and headless Chromium, with IR pointer and USB keyboard support.",
   "platforms": [
     "wii",
@@ -24,6 +24,6 @@
     "ai_assisted"
   ],
   "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design.",
-  "size_bytes": 295917,
-  "last_checked": "2026-12-23T22:04:00Z"
+  "size_bytes": 295910,
+  "last_checked": "2026-12-23T22:14:50Z"
 }
