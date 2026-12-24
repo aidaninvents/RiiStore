@@ -8,7 +8,16 @@
   "file": "WiiMCPlus-Channel-Installer-1.1.0.zip",
   "sha256": "a6688ec5e2decad5d6193fe4c3c5eb6f43127cc48fc7870a1eac45ebd58d7b7d",
   "desc": "Media player for the Nintendo Wii, based on WiiMC",
-  "platforms": ["wii"],
-  "peripherals": ["Wii Remote", "SDHC"],
-  "flags": []
+  "platforms": [
+    "wii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "SDHC"
+  ],
+  "flags": [],
+  "resolved_version": "v1.3.1",
+  "download_url": "https://github.com/Passha64/WiiMCPlus/releases/download/v1.3.1/WiiMCPlus-Channel-Installer-1.1.0.zip",
+  "size_bytes": 3066756,
+  "last_checked": "2026-12-24T02:42:16Z"
 }

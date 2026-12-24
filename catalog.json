@@ -1,7 +1,7 @@
 {
   "store": "RiiStore",
-  "updated_at": "2026-12-23T22:14:50Z",
-  "count": 2,
+  "updated_at": "2026-12-24T02:42:17Z",
+  "count": 4,
   "apps": [
     {
       "id": "wiibrowser27",
@@ -9,11 +9,11 @@
       "author": "aidaninvents",
       "category": "utilities",
       "version": "auto",
-      "resolved_version": "v0.2.3",
+      "resolved_version": "v0.2.4",
       "link": "https://github.com/aidaninvents/WiiBrowser27",
       "file": "WiiBrowser27.zip",
-      "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.2.3/WiiBrowser27.zip",
-      "sha256": "c353125a833bc862f5861a58c441b6e887dcda0bcc59f17ff9b8a5a78396e3a8",
+      "download_url": "https://github.com/aidaninvents/WiiBrowser27/releases/download/v0.2.4/WiiBrowser27.zip",
+      "sha256": "2c1bda55651ccae208b05048dbe6520d27c9603dcda8e339a93f20a8c29377fb",
       "desc": "Proxy-rendered modern web browser for Nintendo Wii powered by Playwright and headless Chromium, with IR pointer and USB keyboard support.",
       "platforms": [
         "wii",
@@ -29,8 +29,54 @@
         "ai_assisted"
       ],
       "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design.",
-      "size_bytes": 295910,
-      "last_checked": "2026-12-23T22:14:50Z"
+      "size_bytes": 295929,
+      "last_checked": "2026-12-24T02:42:15Z"
+    },
+    {
+      "id": "wiimcplus-channel-installer",
+      "name": "WiiMC+ Channel Installer",
+      "author": "Passha64",
+      "category": "media",
+      "version": "1.1.0",
+      "link": "https://github.com/Passha64/WiiMCPlus",
+      "file": "WiiMCPlus-Channel-Installer-1.1.0.zip",
+      "sha256": "a6688ec5e2decad5d6193fe4c3c5eb6f43127cc48fc7870a1eac45ebd58d7b7d",
+      "desc": "Media player for the Nintendo Wii, based on WiiMC",
+      "platforms": [
+        "wii"
+      ],
+      "peripherals": [
+        "Wii Remote",
+        "SDHC"
+      ],
+      "flags": [],
+      "resolved_version": "v1.3.1",
+      "download_url": "https://github.com/Passha64/WiiMCPlus/releases/download/v1.3.1/WiiMCPlus-Channel-Installer-1.1.0.zip",
+      "size_bytes": 3066756,
+      "last_checked": "2026-12-24T02:42:16Z"
+    },
+    {
+      "id": "wiimcplus",
+      "name": "WiiMC+",
+      "author": "Passha64",
+      "category": "media",
+      "version": "1.3.1",
+      "link": "https://github.com/Passha64/WiiMCPlus",
+      "file": "WiiMCPlus-1.3.1.zip",
+      "sha256": "3775ca296718c9dd3ca4e223761f27f3dde006c9164f1c2e11ff47bb91c5edfd",
+      "desc": "Media player for the Nintendo Wii, based on WiiMC",
+      "platforms": [
+        "wii"
+      ],
+      "peripherals": [
+        "Wii Remote",
+        "SDHC"
+      ],
+      "flags": [],
+      "resolved_version": "v1.3.1",
+      "download_url": "https://github.com/Passha64/WiiMCPlus/releases/download/v1.3.1/WiiMCPlus-1.3.1.zip",
+      "size_bytes": 23403756,
+      "last_checked": "2026-12-24T02:42:17Z"
     },
     {
       "id": "wiitube",
