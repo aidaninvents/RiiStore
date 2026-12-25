@@ -140,7 +140,9 @@ def resolve_github_latest(repo_url: str, asset_name: str | None) -> tuple[str, s
     owner, repo = m.group(1), m.group(2)
     api_url = f"https://api.github.com/repos/{owner}/{repo}/releases/latest"
     resp = SESSION.get(api_url, timeout=20)
-    if resp.status_code in (403, 429):
+    if resp.status_code in (401, 403, 429):
+        if resp.status_code == 401:
+            SESSION.headers.pop("Authorization", None)
         return _resolve_github_latest_web(owner, repo, asset_name)
     resp.raise_for_status()
     data = resp.json()

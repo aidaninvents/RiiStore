@@ -314,6 +314,46 @@ static void draw_header(void) {
     draw_ttf(is_usb ? 536 : 542, 18, 19.0f, is_usb ? "USB:" : "SD:", 80, 255, 255, 255);
 }
 
+static uint32_t g_frame = 0;
+static bool detail_open = false;
+static int detail_idx = 0;
+
+static void draw_ttf_marquee(int x, int y, float px, const char *text, int max_w,
+                             uint8_t r, uint8_t g, uint8_t b) {
+    if (!text || !text[0]) return;
+    int full_w = measure_ttf_w(px, text);
+    if (full_w <= max_w) {
+        draw_ttf(x, y, px, text, max_w, r, g, b);
+        return;
+    }
+    int overflow = full_w - max_w + 16;
+    uint32_t pause_f = 90;
+    uint32_t cycle = pause_f + (uint32_t)overflow + pause_f;
+    uint32_t pos = g_frame % cycle;
+    int scroll = 0;
+    if (pos < pause_f) {
+        scroll = 0;
+    } else if (pos < pause_f + (uint32_t)overflow) {
+        scroll = (int)(pos - pause_f);
+    } else {
+        scroll = overflow;
+    }
+    /* Approximate character skip for smooth marquee inside max_w */
+    float scale = stbtt_ScaleForPixelHeight(&ttf, px);
+    int skipped = 0;
+    const char *p = text;
+    while (*p && skipped < scroll) {
+        int adv = 0, lsb = 0;
+        stbtt_GetCodepointHMetrics(&ttf, (unsigned char)*p, &adv, &lsb);
+        int step = (int)(adv * scale);
+        if (step <= 0) step = 6;
+        if (skipped + step > scroll) break;
+        skipped += step;
+        p++;
+    }
+    draw_ttf(x, y, px, p, max_w, r, g, b);
+}
+
 static void draw_category_tabs(void) {
     fill_rect(0, 58, SCREEN_W, 38, 20, 28, 46);
     int tab_w = SCREEN_W / CAT_COUNT;
@@ -368,14 +408,14 @@ static void render_main(void) {
                 draw_ttf(64, cy + 26, 20.0f, a->name, 92, 255, 255, 255);
             }
 
-            /* Title + version/author */
-            draw_ttf(180, cy + 12, 24.0f, a->name, 265, 255, 255, 255);
+            /* Title (auto-scrolling marquee if long) + version/author */
+            draw_ttf_marquee(180, cy + 12, 24.0f, a->name, 265, 255, 255, 255);
             char meta[80];
             snprintf(meta, sizeof(meta), "%s  -  by %s", a->version, a->author);
             draw_ttf(180, cy + 40, 14.0f, meta, 265, 125, 211, 252);
 
-            /* Wrapped description */
-            draw_ttf_wrap2(36, cy + 74, 15.0f, a->desc, 410, 226, 232, 240);
+            /* Description (scrolls if longer than one line) */
+            draw_ttf_marquee(36, cy + 78, 15.0f, a->desc, 405, 226, 232, 240);
 
             /* Right-side action state:
              * 1) Installed + update available -> "Installed" + "Update to <ver>"
@@ -416,7 +456,78 @@ static void render_main(void) {
 
     /* Footer */
     fill_rect(0, 440, SCREEN_W, 40, 11, 17, 30);
-    draw_ttf(18, 451, 15.0f, "L/R: Category   Up/Dn: Select   [A]: Get/Update/Open   [1]: Refresh   [2]: SD/USB   [HOME]: Exit", 608, 226, 232, 240);
+    draw_ttf(18, 451, 14.0f, "Card: Details   Btn: Get/Open   L/R: Cat   [1]: Refresh   [2]: SD/USB   [HOME]: Exit", 608, 226, 232, 240);
+
+    draw_cursor(ptr_x, ptr_y);
+    flush_canvas();
+}
+
+static void render_detail(const StoreApp *a) {
+    fill_rect(0, 0, SCREEN_W, SCREEN_H, 15, 23, 42);
+    draw_header();
+
+    fill_rect(24, 72, 592, 356, 23, 34, 52);
+    stroke_rect(24, 72, 592, 356, 2, 56, 189, 248);
+
+    /* Icon */
+    fill_rect(44, 92, ICON_W + 6, ICON_H + 6, 15, 23, 42);
+    if (a->has_icon) {
+        blit_icon(47, 95, a->icon_rgb);
+    } else {
+        fill_rect(47, 95, ICON_W, ICON_H, 14, 116, 144);
+        draw_ttf(64, 108, 18.0f, a->name, 96, 255, 255, 255);
+    }
+
+    draw_ttf_marquee(192, 92, 26.0f, a->name, 404, 255, 255, 255);
+    char meta1[96];
+    snprintf(meta1, sizeof(meta1), "Version: %s   |   Author: %s", a->version, a->author);
+    draw_ttf(192, 126, 15.0f, meta1, 404, 125, 211, 252);
+
+    char meta2[96];
+    snprintf(meta2, sizeof(meta2), "ID: %s   |   Category: %s", a->id, a->category);
+    draw_ttf(192, 148, 14.0f, meta2, 404, 148, 163, 184);
+
+    /* Divider */
+    fill_rect(44, 174, 552, 2, 51, 65, 85);
+
+    /* Full description (multi-line wrap) */
+    draw_ttf(44, 188, 14.0f, "ABOUT THIS APP", 200, 125, 211, 252);
+    draw_ttf_wrap2(44, 212, 16.0f, a->desc, 552, 226, 232, 240);
+
+    /* Status badge */
+    if (a->installed && a->has_update) {
+        char sbuf[80];
+        snprintf(sbuf, sizeof(sbuf), "Status: Installed (%s) -> Update to %s available",
+                 a->installed_ver[0] ? a->installed_ver : "old", a->version);
+        draw_ttf(44, 304, 15.0f, sbuf, 552, 251, 191, 36);
+    } else if (a->installed) {
+        char sbuf[80];
+        snprintf(sbuf, sizeof(sbuf), "Status: Installed (%s) - Up to date", a->version);
+        draw_ttf(44, 304, 15.0f, sbuf, 552, 74, 222, 128);
+    } else {
+        draw_ttf(44, 304, 15.0f, "Status: Not installed", 552, 148, 163, 184);
+    }
+
+    /* Action button */
+    if (a->installed && !a->has_update) {
+        fill_rect(44, 348, 220, 48, 22, 163, 74);
+        draw_ttf(122, 360, 22.0f, "Open", 120, 255, 255, 255);
+    } else if (a->installed && a->has_update) {
+        fill_rect(44, 348, 220, 48, 217, 119, 6);
+        char ulbl[48];
+        snprintf(ulbl, sizeof(ulbl), "Update to %s", a->version);
+        draw_ttf(68, 361, 18.0f, ulbl, 180, 255, 255, 255);
+    } else {
+        fill_rect(44, 348, 220, 48, 2, 132, 199);
+        draw_ttf(132, 360, 22.0f, "Get", 100, 255, 255, 255);
+    }
+
+    /* Back button */
+    fill_rect(426, 348, 170, 48, 51, 65, 85);
+    draw_ttf(484, 360, 22.0f, "Back", 100, 255, 255, 255);
+
+    fill_rect(0, 440, SCREEN_W, 40, 11, 17, 30);
+    draw_ttf(18, 451, 15.0f, "[A] / Button: Get/Update/Open   [B] / Back: Return to Store   [HOME]: Exit", 608, 226, 232, 240);
 
     draw_cursor(ptr_x, ptr_y);
     flush_canvas();
@@ -1227,8 +1338,30 @@ int main(int argc, char **argv) {
 
         uint32_t w = WPAD_ButtonsDown(0);
         uint32_t g = PAD_ButtonsDown(0);
+        g_frame++;
 
         if ((w & WPAD_BUTTON_HOME) || (g & PAD_BUTTON_START)) break;
+
+        if (detail_open) {
+            const StoreApp *sel = &apps[detail_idx];
+            if ((w & WPAD_BUTTON_B) || (g & PAD_BUTTON_B)) {
+                detail_open = false;
+            } else if ((w & WPAD_BUTTON_A) || (g & PAD_BUTTON_A)) {
+                if (ir.valid && ptr_x >= 426 && ptr_x <= 596 && ptr_y >= 348 && ptr_y <= 396) {
+                    detail_open = false;
+                } else {
+                    detail_open = false;
+                    if (sel->installed && !sel->has_update) {
+                        launch_app(sel);
+                    } else {
+                        install_app(sel);
+                    }
+                }
+            }
+            render_detail(sel);
+            continue;
+        }
+
         if ((w & WPAD_BUTTON_1) || (g & PAD_BUTTON_X)) {
             fetch_catalog();
         }
@@ -1261,10 +1394,25 @@ int main(int argc, char **argv) {
                 }
             } else if (filt_count > 0) {
                 const StoreApp *sel = &apps[filt_idx[cursor]];
-                if (sel->installed && !sel->has_update) {
-                    launch_app(sel);
+                bool hit_btn = false;
+                if (ir.valid && ptr_y >= 106 && ptr_y < 386) {
+                    int slot = (ptr_y - 106) / 140;
+                    int rel_y = (ptr_y - 106) % 140;
+                    (void)slot;
+                    /* Only the right-side Get / Update / Open button acts directly */
+                    if (ptr_x >= 456 && ptr_x <= 604 && rel_y >= 14 && rel_y <= 86) {
+                        hit_btn = true;
+                    }
+                }
+                if (hit_btn || !ir.valid) {
+                    if (sel->installed && !sel->has_update) {
+                        launch_app(sel);
+                    } else {
+                        install_app(sel);
+                    }
                 } else {
-                    install_app(sel);
+                    detail_idx = filt_idx[cursor];
+                    detail_open = true;
                 }
             }
         }
