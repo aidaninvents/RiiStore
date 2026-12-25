@@ -1,0 +1,17 @@
+{
+  "id": "wiitube-channel-installer",
+  "name": "WiiTube Channel Installer",
+  "author": "aidaninvents",
+  "category": "media",
+  "version": "auto",
+  "resolved_version": "v1.2.2",
+  "link": "https://github.com/aidaninvents/WiiTube-Channel-Installer",
+  "file": "WiiTubeChannelInstaller.zip",
+  "download_url": "https://github.com/aidaninvents/WiiTube-Channel-Installer/releases/download/v1.2.2/WiiTubeChannelInstaller.zip",
+  "sha256": "f50c2a0a8c06f0d57df9673c713eaf980ee663e139b6ec0eb7e26648512d4317",
+  "desc": "Channel Installer for Wii Tube.",
+  "platforms": ["wii"],
+  "peripherals": ["Wii Remote"],
+  "flags": ["ai_assisted"],
+  "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design."
+}
