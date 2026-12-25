@@ -1,0 +1,25 @@
+{
+  "id": "yawm-modmii",
+  "name": "YAWM ModMii Edition",
+  "author": "modmii",
+  "category": "utility",
+  "version": "auto",
+  "resolved_version": "1.0.1",
+  "link": "https://github.com/modmii/YAWM-ModMii-Edition",
+  "file": "yawmME.zip",
+  "download_url": "https://github.com/modmii/YAWM-ModMii-Edition/releases/download/1.0.1/yawmME.zip",
+  "size_bytes": 1750893,
+  "sha256": "",
+  "desc": "Yet Another WAD Manager ModMii Edition for managing Wii WAD files.",
+  "platforms": [
+    "wii",
+    "vwii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "Classic Controller",
+    "GameCube Controller",
+    "SDHC"
+  ],
+  "flags": []
+}

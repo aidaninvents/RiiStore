@@ -1,0 +1,25 @@
+{
+  "id": "syscheck-modmii",
+  "name": "SysCheck ModMii Edition",
+  "author": "modmii",
+  "category": "utility",
+  "version": "auto",
+  "resolved_version": "2.5.0",
+  "link": "https://github.com/modmii/SysCheck-ModMii-Edition",
+  "file": "SysCheckME.zip",
+  "download_url": "https://github.com/modmii/SysCheck-ModMii-Edition/releases/download/2.5.0/SysCheckME.zip",
+  "size_bytes": 1426374,
+  "sha256": "",
+  "desc": "Checks Wii IOS slots, System Menu, and homebrew setup.",
+  "platforms": [
+    "wii",
+    "vwii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "Classic Controller",
+    "GameCube Controller",
+    "SDHC"
+  ],
+  "flags": []
+}

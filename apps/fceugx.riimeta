@@ -1,0 +1,25 @@
+{
+  "id": "fceugx",
+  "name": "FCE Ultra GX",
+  "author": "dborth",
+  "category": "emulators",
+  "version": "auto",
+  "resolved_version": "4.1.0",
+  "link": "https://github.com/dborth/fceugx",
+  "file": "FCEUltraGX-4.1.0-Wii.zip",
+  "download_url": "https://github.com/dborth/fceugx/releases/download/4.1.0/FCEUltraGX-4.1.0-Wii.zip",
+  "size_bytes": 2950011,
+  "sha256": "",
+  "desc": "Nintendo Entertainment System (NES) emulator for Wii.",
+  "platforms": [
+    "wii",
+    "vwii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "Classic Controller",
+    "GameCube Controller",
+    "SDHC"
+  ],
+  "flags": []
+}

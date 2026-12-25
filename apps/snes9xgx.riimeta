@@ -1,0 +1,25 @@
+{
+  "id": "snes9xgx",
+  "name": "Snes9x GX",
+  "author": "dborth",
+  "category": "emulators",
+  "version": "auto",
+  "resolved_version": "5.1.0",
+  "link": "https://github.com/dborth/snes9xgx",
+  "file": "Snes9xGX-5.1.0-Wii.zip",
+  "download_url": "https://github.com/dborth/snes9xgx/releases/download/5.1.0/Snes9xGX-5.1.0-Wii.zip",
+  "size_bytes": 3155171,
+  "sha256": "",
+  "desc": "Super Nintendo (SNES) emulator for Nintendo Wii.",
+  "platforms": [
+    "wii",
+    "vwii"
+  ],
+  "peripherals": [
+    "Wii Remote",
+    "Classic Controller",
+    "GameCube Controller",
+    "SDHC"
+  ],
+  "flags": []
+}
