@@ -318,6 +318,18 @@ static uint32_t g_frame = 0;
 static bool detail_open = false;
 static int detail_idx = 0;
 
+static int measure_ttf_w(float px, const char *text) {
+    if (!text || !text[0]) return 0;
+    float scale = stbtt_ScaleForPixelHeight(&ttf, px);
+    int w = 0;
+    for (const char *p = text; *p; p++) {
+        int adv = 0, lsb = 0;
+        stbtt_GetCodepointHMetrics(&ttf, (unsigned char)*p, &adv, &lsb);
+        w += (int)(adv * scale);
+    }
+    return w;
+}
+
 static void draw_ttf_marquee(int x, int y, float px, const char *text, int max_w,
                              uint8_t r, uint8_t g, uint8_t b) {
     if (!text || !text[0]) return;
