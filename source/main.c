@@ -366,6 +366,26 @@ static void draw_ttf_marquee(int x, int y, float px, const char *text, int max_w
     draw_ttf(x, y, px, p, max_w, r, g, b);
 }
 
+static void draw_button(int x, int y, int w, int h, const char *label, float px,
+                        uint8_t r, uint8_t g, uint8_t b, bool hovered) {
+    /* Soft drop shadow */
+    fill_rect(x + 2, y + 3, w, h, 8, 12, 22);
+    /* Button body (brighter on hover) */
+    uint8_t br = hovered ? (uint8_t)(r + (255 - r) / 5) : r;
+    uint8_t bg = hovered ? (uint8_t)(g + (255 - g) / 5) : g;
+    uint8_t bb = hovered ? (uint8_t)(b + (255 - b) / 5) : b;
+    fill_rect(x, y, w, h, br, bg, bb);
+    /* Top glossy highlight strip */
+    fill_rect(x + 2, y + 2, w - 4, 3, 255, 255, 255);
+    /* Crisp outer border (glows cyan when hovered) */
+    stroke_rect(x, y, w, h, hovered ? 3 : 2,
+                hovered ? 125 : 226, hovered ? 211 : 232, hovered ? 252 : 240);
+    int tw = measure_ttf_w(px, label);
+    int tx = x + (w - tw) / 2;
+    int ty = y + (h - (int)px) / 2 - 2;
+    draw_ttf(tx, ty, px, label, w - 10, 255, 255, 255);
+}
+
 static void draw_category_tabs(void) {
     fill_rect(0, 58, SCREEN_W, 38, 20, 28, 46);
     int tab_w = SCREEN_W / CAT_COUNT;
@@ -434,20 +454,16 @@ static void render_main(void) {
              * 2) Installed + up to date       -> "Open"
              * 3) Not installed                -> "Get"
              */
+            bool btn_hover = (ptr_x >= 456 && ptr_x <= 604 && ptr_y >= cy + 14 && ptr_y <= cy + 86);
             if (a->installed && a->has_update) {
-                fill_rect(456, cy + 14, 148, 30, 22, 163, 74);
-                draw_ttf(490, cy + 20, 17.0f, "Installed", 100, 255, 255, 255);
-
-                fill_rect(456, cy + 50, 148, 36, 217, 119, 6);
+                draw_button(456, cy + 14, 148, 30, "Installed", 15.0f, 22, 163, 74, false);
                 char ulbl[48];
                 snprintf(ulbl, sizeof(ulbl), "Update to %s", a->version);
-                draw_ttf(466, cy + 59, 15.0f, ulbl, 130, 255, 255, 255);
+                draw_button(456, cy + 50, 148, 36, ulbl, 14.0f, 217, 119, 6, btn_hover);
             } else if (a->installed) {
-                fill_rect(456, cy + 24, 148, 40, 22, 163, 74);
-                draw_ttf(502, cy + 32, 22.0f, "Open", 90, 255, 255, 255);
+                draw_button(456, cy + 24, 148, 42, "Open", 21.0f, 22, 163, 74, btn_hover);
             } else {
-                fill_rect(456, cy + 24, 148, 40, 2, 132, 199);
-                draw_ttf(508, cy + 32, 22.0f, "Get", 80, 255, 255, 255);
+                draw_button(456, cy + 24, 148, 42, "Get", 21.0f, 2, 132, 199, btn_hover);
             }
 
             cy += 140;
@@ -521,22 +537,20 @@ static void render_detail(const StoreApp *a) {
     }
 
     /* Action button */
+    bool act_hover = (ptr_x >= 44 && ptr_x <= 264 && ptr_y >= 348 && ptr_y <= 396);
     if (a->installed && !a->has_update) {
-        fill_rect(44, 348, 220, 48, 22, 163, 74);
-        draw_ttf(122, 360, 22.0f, "Open", 120, 255, 255, 255);
+        draw_button(44, 348, 220, 48, "Open", 22.0f, 22, 163, 74, act_hover);
     } else if (a->installed && a->has_update) {
-        fill_rect(44, 348, 220, 48, 217, 119, 6);
         char ulbl[48];
         snprintf(ulbl, sizeof(ulbl), "Update to %s", a->version);
-        draw_ttf(68, 361, 18.0f, ulbl, 180, 255, 255, 255);
+        draw_button(44, 348, 220, 48, ulbl, 18.0f, 217, 119, 6, act_hover);
     } else {
-        fill_rect(44, 348, 220, 48, 2, 132, 199);
-        draw_ttf(132, 360, 22.0f, "Get", 100, 255, 255, 255);
+        draw_button(44, 348, 220, 48, "Get", 22.0f, 2, 132, 199, act_hover);
     }
 
     /* Back button */
-    fill_rect(426, 348, 170, 48, 51, 65, 85);
-    draw_ttf(484, 360, 22.0f, "Back", 100, 255, 255, 255);
+    bool back_hover = (ptr_x >= 426 && ptr_x <= 596 && ptr_y >= 348 && ptr_y <= 396);
+    draw_button(426, 348, 170, 48, "Back", 22.0f, 51, 65, 85, back_hover);
 
     fill_rect(0, 440, SCREEN_W, 40, 11, 17, 30);
     draw_ttf(18, 451, 15.0f, "[A] / Button: Get/Update/Open   [B] / Back: Return to Store   [HOME]: Exit", 608, 226, 232, 240);
