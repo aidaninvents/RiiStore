@@ -1,6 +1,6 @@
 {
   "store": "RiiStore",
-  "updated_at": "2026-12-31T21:57:26Z",
+  "updated_at": "2027-01-01T02:29:38Z",
   "count": 9,
   "apps": [
     {
@@ -182,11 +182,11 @@
       "author": "aidaninvents",
       "category": "media",
       "version": "auto",
-      "resolved_version": "v1.1.1",
+      "resolved_version": "v1.1.2",
       "link": "https://github.com/aidaninvents/WiiTube",
       "file": "WiiTube.zip",
-      "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.1.1/WiiTube.zip",
-      "sha256": "b95f9a43f91890b14ab96d5ecce10e9b347a96d416befd3206ab0b6e2ba86a4a",
+      "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.1.2/WiiTube_1.1.2.zip",
+      "sha256": "f5258a35ffbe204723f3ed65d5fc8ffe1d4d7e67ebc28e4e8345ef2e35fe3d9f",
       "desc": "Modern dark YouTube player for Nintendo Wii with Shorts, channels, Watch Later, playlists, MP4 upload, and USB keyboard support.",
       "platforms": [
         "wii",
@@ -204,8 +204,8 @@
         "ai_assisted"
       ],
       "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design.",
-      "size_bytes": 6952235,
-      "last_checked": "2026-12-31T21:57:26Z"
+      "size_bytes": 6952576,
+      "last_checked": "2027-01-01T02:29:38Z"
     },
     {
       "id": "yawm-modmii",
