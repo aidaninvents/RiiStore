@@ -4,11 +4,11 @@
   "author": "aidaninvents",
   "category": "media",
   "version": "auto",
-  "resolved_version": "v1.1.3",
+  "resolved_version": "v1.1.7",
   "link": "https://github.com/aidaninvents/WiiTube",
   "file": "WiiTube.zip",
-  "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.1.3/WiiTube_1.1.3.zip",
-  "sha256": "e37532d288cfb9d79929ee402c63983c3279489ca2498bfef4d4278ca4431c6b",
+  "download_url": "https://github.com/aidaninvents/WiiTube/releases/download/v1.1.7/WiiTube_1.1.7.zip",
+  "sha256": "a39b8790c3e0027d3dc53b152ab08fa27f4ec4849d01401158bd1cd00a0514a5",
   "desc": "Modern dark YouTube player for Nintendo Wii with Shorts, channels, Watch Later, playlists, MP4 upload, and USB keyboard support.",
   "platforms": [
     "wii",
@@ -26,6 +26,6 @@
     "ai_assisted"
   ],
   "ai_statement": "Uses AI assistance for planning, code generation, and UI/UX design.",
-  "size_bytes": 6963325,
-  "last_checked": "2027-01-01T23:30:39Z"
+  "size_bytes": 6964050,
+  "last_checked": "2027-01-02T03:39:18Z"
 }
